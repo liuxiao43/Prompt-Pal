@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Prompt Upgrade Assistant</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo-dot"></div>
+          <div>
+            <h1>Prompt Upgrade</h1>
+            <p class="brand-sub">for students · D2L ready</p>
+          </div>
+        </div>
+        <span id="platformBadge" class="platform-badge" title="Detected AI tab">—</span>
+      </header>
+
+      <!-- ============== TAB: UPGRADE ============== -->
+      <main class="tab-panel active" data-tab="upgrade">
+        <!-- STEP 1 -->
+        <section id="step-input" class="step active">
+          <label class="label">Your rough prompt</label>
+          <textarea id="promptInput" rows="4"
+            placeholder="e.g. write a discussion post about climate change"></textarea>
+
+          <!-- Academic context attach (D2L OR manual) -->
+          <div id="ctxAttachWrap" class="ctx-attach hidden">
+            <div class="ctx-attach-row">
+              <label class="switch">
+                <input type="checkbox" id="useContextToggle" />
+                <span class="slider"></span>
+              </label>
+              <div class="ctx-attach-text">
+                <div class="switch-label">Use Academic Context</div>
+                <div class="muted small" id="ctxAttachHelp">Pick a saved class or assignment.</div>
+              </div>
+            </div>
+            <select id="contextSelect" class="select hidden"></select>
+            <div id="ctxPreview" class="ctx-preview hidden"></div>
+          </div>
+
+          <!-- File attachments + screenshot -->
+          <div class="file-attach-wrap">
+            <div class="file-attach-row attach-buttons">
+              <label for="fileInput" class="ghost-btn attach-btn" style="cursor:pointer;text-align:center;">
+                📎 Attach files
+              </label>
+              <button id="screenshotBtn" type="button" class="ghost-btn attach-btn">
+                📸 Capture screenshot
+              </button>
+              <input id="fileInput" type="file" multiple
+                accept=".pdf,.docx,.txt,.md,.markdown,.csv,.tsv,.json,.log,.html,.xml,image/png,image/jpeg,image/webp,image/gif,image/*"
+                style="display:none;" />
+            </div>
+            <div id="fileList" class="file-list"></div>
+            <p id="fileAttachError" class="error hidden"></p>
+            <p class="muted small" id="fileAttachHelp" style="margin-top:4px;">
+              Text from PDFs, DOCX, and text files is extracted into your prompt.
+              Images and screenshots are listed for reference — attach them manually in the AI chat.
+            </p>
+          </div>
+
+          <div class="templates">
+            <span class="muted small">Quick start:</span>
+            <div class="template-row">
+              <button class="chip" data-template="resume">Resume</button>
+              <button class="chip" data-template="study">Study</button>
+              <button class="chip" data-template="coding">Coding</button>
+              <button class="chip" data-template="business">Business</button>
+            </div>
+          </div>
+
+          <div class="humanize-row">
+            <label class="switch">
+              <input type="checkbox" id="humanizeToggle" />
+              <span class="slider"></span>
+            </label>
+            <div>
+              <div class="switch-label">Make output sound more human</div>
+              <div class="muted small">Improves clarity and natural writing.</div>
+            </div>
+          </div>
+          <div id="humanToneWrap" class="human-tone-wrap hidden">
+            <label class="label">Writing tone</label>
+            <select id="humanToneSelect" class="select">
+              <option value="natural academic">Natural academic (recommended)</option>
+              <option value="academic">Academic (formal)</option>
+              <option value="casual">Casual</option>
+              <option value="persuasive">Persuasive</option>
+            </select>
+          </div>
+
+          <button id="startBtn" class="primary-btn">Upgrade my prompt →</button>
+          <p id="inputError" class="error hidden">Please type a rough prompt first.</p>
+          <p class="disclaimer">
+            This tool helps improve clarity and natural writing.
+            Always review and edit outputs to match your own voice.
+          </p>
+        </section>
+
+        <!-- STEP 2 -->
+        <section id="step-questions" class="step">
+          <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+          <p class="muted small" id="categoryLabel"></p>
+          <h2 id="questionTitle" class="question-title"></h2>
+          <div id="optionsContainer" class="options"></div>
+          <div class="nav-row">
+            <button id="backBtn" class="ghost-btn">← Back</button>
+            <button id="skipBtn" class="ghost-btn">Skip</button>
+            <span id="stepCounter" class="muted small"></span>
+          </div>
+        </section>
+
+        <!-- STEP 3 -->
+        <section id="step-result" class="step">
+          <label class="label">Your upgraded prompt</label>
+          <p id="enhanceStatus" class="enhance-status hidden"></p>
+          <div id="resultBox" class="result-box"></div>
+          <div id="attachmentNotice" class="attachment-notice hidden"></div>
+          <div class="action-row">
+            <button id="copyBtn" class="primary-btn">📋 Copy</button>
+            <button id="injectBtn" class="secondary-btn">⚡ Send to AI</button>
+          </div>
+          <div class="action-row">
+            <button id="regenBtn" class="ghost-btn">↻ Regenerate</button>
+            <button id="restartBtn" class="ghost-btn">⟵ New prompt</button>
+          </div>
+          <p id="copyToast" class="toast hidden"></p>
+          <p id="injectToast" class="toast hidden"></p>
+        </section>
+      </main>
+
+      <!-- ============== TAB: STUDENT TOOLS ============== -->
+      <main class="tab-panel" data-tab="student">
+        <h2 class="panel-title">Student Tools</h2>
+        <p class="muted small mb">Pick a mode to skip straight to the right questions.</p>
+        <div id="modeGrid" class="mode-grid"></div>
+        <p class="disclaimer">
+          Built for university students. Prompts are guidance — always review what the AI gives you.
+        </p>
+      </main>
+
+      <!-- ============== TAB: ACADEMIC HUB ============== -->
+      <main class="tab-panel" data-tab="hub">
+        <h2 class="panel-title">Academic Hub</h2>
+        <p class="muted small mb">
+          D2L Brightspace assignments imported from your browser, sorted by due date.
+          Stored locally on this device.
+        </p>
+
+        <div class="hub-actions">
+          <button id="manualImportBtn" class="ghost-btn full">+ Paste assignment manually</button>
+          <button id="syllabusImportBtn" class="ghost-btn full">+ Import syllabus text</button>
+        </div>
+
+        <!-- Manual import form -->
+        <section id="manualImportForm" class="hidden hub-form">
+          <h3 class="hub-form-title">Paste assignment details</h3>
+          <input id="m_school" class="select" placeholder="School (e.g. University of Arizona)" />
+          <input id="m_courseName" class="select" placeholder="Course name (e.g. Intro to Programming)" />
+          <input id="m_courseCode" class="select" placeholder="Course code (e.g. CSC 110)" />
+          <input id="m_title" class="select" placeholder="Assignment title" />
+          <input id="m_dueDate" class="select" type="datetime-local" />
+          <input id="m_pointsPossible" class="select" placeholder="Points possible" />
+          <input id="m_submissionType" class="select" placeholder="Submission type (e.g. file upload)" />
+          <textarea id="m_instructions" rows="4" placeholder="Assignment instructions"></textarea>
+          <textarea id="m_rubric" rows="3" placeholder="Rubric / grading priorities (optional)"></textarea>
+          <div class="action-row">
+            <button id="manualSaveBtn" class="primary-btn">Save</button>
+            <button id="manualCancelBtn" class="ghost-btn">Cancel</button>
+          </div>
+        </section>
+
+        <!-- Syllabus form -->
+        <section id="syllabusForm" class="hidden hub-form">
+          <h3 class="hub-form-title">Paste syllabus text</h3>
+          <input id="s_courseName" class="select" placeholder="Course name" />
+          <input id="s_professor" class="select" placeholder="Professor (optional)" />
+          <textarea id="s_text" rows="8" placeholder="Paste full syllabus text — assignments, grading, citation policy, late policy…"></textarea>
+          <div class="action-row">
+            <button id="syllabusSaveBtn" class="primary-btn">Save syllabus</button>
+            <button id="syllabusCancelBtn" class="ghost-btn">Cancel</button>
+          </div>
+        </section>
+
+        <div id="hubList" class="history-list"></div>
+
+        <h3 class="panel-subtitle">Saved syllabi</h3>
+        <div id="syllabusList" class="history-list"></div>
+
+        <p class="privacy-note">
+          🔒 Your imported course and assignment details are stored locally on your device.
+          We do not ask for your D2L password or upload your academic data.
+        </p>
+        <p id="hubToast" class="toast hidden"></p>
+      </main>
+
+      <!-- ============== TAB: RECENT ============== -->
+      <main class="tab-panel" data-tab="recent">
+        <h2 class="panel-title">Recent prompts</h2>
+        <p class="muted small mb">Your last 3 upgraded prompts. Stored only on this device.</p>
+        <div id="historyList" class="history-list"></div>
+      </main>
+
+      <!-- ============== TAB: SETTINGS ============== -->
+      <main class="tab-panel" data-tab="settings">
+        <h2 class="panel-title">Settings</h2>
+
+        <div class="setting">
+          <label class="label">Default AI platform</label>
+          <select id="setPlatform" class="select">
+            <option value="auto">Auto-detect from active tab</option>
+            <option value="chatgpt">ChatGPT</option>
+            <option value="claude">Claude</option>
+            <option value="gemini">Gemini</option>
+            <option value="copilot">Copilot</option>
+            <option value="perplexity">Perplexity</option>
+          </select>
+        </div>
+
+        <div class="setting">
+          <label class="label">Default tone</label>
+          <select id="setTone" class="select">
+            <option value="professional">Professional</option>
+            <option value="friendly and conversational">Friendly</option>
+            <option value="formal academic">Academic</option>
+            <option value="persuasive">Persuasive</option>
+            <option value="confident and assertive">Confident</option>
+          </select>
+        </div>
+
+        <div class="setting">
+          <label class="label">Default student mode</label>
+          <select id="setMode" class="select">
+            <option value="none">None (free-form)</option>
+            <option value="assignment">Assignment</option>
+            <option value="study">Study</option>
+            <option value="research">Research</option>
+            <option value="coding">Coding</option>
+            <option value="career">Career</option>
+          </select>
+        </div>
+
+        <div class="setting toggle-setting">
+          <label class="switch">
+            <input type="checkbox" id="setAutoCopy" />
+            <span class="slider"></span>
+          </label>
+          <div>
+            <div class="switch-label">Auto-copy upgraded prompt</div>
+            <div class="muted small">Copies to clipboard as soon as it's generated.</div>
+          </div>
+        </div>
+
+        <div class="setting toggle-setting">
+          <label class="switch">
+            <input type="checkbox" id="setAutoInsert" />
+            <span class="slider"></span>
+          </label>
+          <div>
+            <div class="switch-label">Auto-insert into AI website</div>
+            <div class="muted small">Tries to send straight into the active AI tab.</div>
+          </div>
+        </div>
+
+        <div class="setting toggle-setting">
+          <label class="switch">
+            <input type="checkbox" id="setHumanize" />
+            <span class="slider"></span>
+          </label>
+          <div>
+            <div class="switch-label">Humanization on by default</div>
+            <div class="muted small">Improves clarity and natural writing.</div>
+          </div>
+        </div>
+
+        <div class="setting">
+          <label class="label">Default humanization tone</label>
+          <select id="setHumanTone" class="select">
+            <option value="natural academic">Natural academic</option>
+            <option value="academic">Academic</option>
+            <option value="casual">Casual</option>
+            <option value="persuasive">Persuasive</option>
+          </select>
+        </div>
+
+        <button id="resetSettingsBtn" class="ghost-btn full">Reset to defaults</button>
+        <button id="clearHubBtn" class="ghost-btn full danger">Clear all imported assignments</button>
+        <p id="settingsToast" class="toast hidden"></p>
+
+        <!-- ===== D2L API Connection ===== -->
+        <h3 class="panel-subtitle">D2L API Connection</h3>
+        <p class="muted small" style="margin-bottom: 10px;">
+          D2L API sync requires a registered Brightspace OAuth app. You can still
+          import visible D2L pages without API access.
+        </p>
+
+        <div class="setting">
+          <label class="label">D2L Base URL</label>
+          <input id="apiBaseUrl" class="select" placeholder="https://d2l.arizona.edu" />
+        </div>
+        <div class="setting">
+          <label class="label">API Version</label>
+          <input id="apiVersion" class="select" placeholder="1.46" />
+        </div>
+        <div class="setting">
+          <label class="label">Authorization URL</label>
+          <input id="apiAuthUrl" class="select" placeholder="https://auth.brightspace.com/oauth2/auth" />
+        </div>
+        <div class="setting">
+          <label class="label">Token URL (for code exchange)</label>
+          <input id="apiTokenUrl" class="select" placeholder="https://auth.brightspace.com/core/connect/token" />
+        </div>
+        <div class="setting">
+          <label class="label">OAuth Client ID</label>
+          <input id="apiClientId" class="select" placeholder="Provided by your D2L admin" />
+        </div>
+        <div class="setting">
+          <label class="label">Redirect URI (register this with D2L)</label>
+          <input id="apiRedirectUri" class="select" readonly />
+        </div>
+        <div class="setting">
+          <label class="label">Scopes (space-separated)</label>
+          <input id="apiScopes" class="select" placeholder="core:*:*" />
+        </div>
+
+        <div class="api-actions">
+          <button id="apiSaveBtn" class="ghost-btn">💾 Save settings</button>
+          <button id="apiConnectBtn" class="ghost-btn">🔐 Connect D2L</button>
+          <button id="apiTestBtn" class="ghost-btn">🧪 Test Connection</button>
+          <button id="apiSyncBtn" class="ghost-btn">↻ Sync Assignments</button>
+          <button id="apiDisconnectBtn" class="ghost-btn danger">⏏ Disconnect</button>
+        </div>
+        <p id="apiStatus" class="api-status">Not configured.</p>
+
+        <!-- ===== AI Prompt Enhancer ===== -->
+        <h3 class="panel-subtitle">AI Prompt Enhancer</h3>
+        <p class="muted small" style="margin-bottom: 8px;">
+          Add your own API key from any provider to generate dynamic clarifying
+          questions and a stronger final prompt. Keys stay on this device — they're
+          never logged or sent anywhere except the provider you choose.
+        </p>
+
+        <div class="setting toggle-setting">
+          <label class="switch">
+            <input type="checkbox" id="aiUseEnhancement" />
+            <span class="slider"></span>
+          </label>
+          <div>
+            <div class="switch-label">Use AI to enhance prompts</div>
+            <div class="muted small">Generates dynamic questions and rewrites the final prompt.</div>
+          </div>
+        </div>
+
+        <div class="setting toggle-setting">
+          <label class="switch">
+            <input type="checkbox" id="aiAutoMatch" />
+            <span class="slider"></span>
+          </label>
+          <div>
+            <div class="switch-label">Auto-match provider to active tab</div>
+            <div class="muted small">e.g. use your Claude key when claude.ai is open.</div>
+          </div>
+        </div>
+
+        <div class="setting">
+          <label class="label">Default provider</label>
+          <select id="aiProviderSelect" class="select">
+            <option value="lovable">Lovable AI (built-in, no key)</option>
+            <option value="auto">Auto-detect from your saved keys</option>
+            <option value="openai">GPT (OpenAI)</option>
+            <option value="anthropic">Claude (Anthropic)</option>
+            <option value="google">Gemini (Google)</option>
+            <option value="perplexity">Perplexity</option>
+          </select>
+        </div>
+
+        <!-- Built-in Lovable AI card -->
+        <div class="ai-key-row ai-lovable-row">
+          <div class="ai-key-head">
+            <div class="ai-key-label">Lovable AI <span class="ai-lovable-tag">Built-in</span></div>
+            <div class="ai-key-status saved">Always available · no API key required</div>
+          </div>
+          <div class="ai-key-actions">
+            <button id="lovableTestBtn" class="ghost-btn">🧪 Test connection</button>
+          </div>
+          <div id="lovableTestHint" class="ai-key-hint"></div>
+        </div>
+
+        <h4 class="panel-subtitle ai-byo-subtitle">Use your own provider key (optional)</h4>
+        <div id="aiKeysList" class="ai-keys-list"></div>
+        <p id="aiStatus" class="api-status">No keys saved yet.</p>
+
+        <!-- ===== Debug Panel ===== -->
+        <h3 class="panel-subtitle">Debug log</h3>
+        <p class="muted small" style="margin-bottom: 8px;">
+          Last 25 events. Use this to diagnose import or context issues.
+        </p>
+        <div id="debugList" class="debug-list"></div>
+        <button id="debugClearBtn" class="ghost-btn full">Clear debug log</button>
+      </main>
+
+      <!-- ============== TAB BAR ============== -->
+      <nav class="tabbar">
+        <button class="tab active" data-tab-target="upgrade">
+          <span class="tab-icon">✨</span><span>Upgrade</span>
+        </button>
+        <button class="tab" data-tab-target="student">
+          <span class="tab-icon">🎓</span><span>Student</span>
+        </button>
+        <button class="tab" data-tab-target="hub">
+          <span class="tab-icon">📚</span><span>Hub</span>
+        </button>
+        <button class="tab" data-tab-target="recent">
+          <span class="tab-icon">⏱</span><span>Recent</span>
+        </button>
+        <button class="tab" data-tab-target="settings">
+          <span class="tab-icon">⚙️</span><span>Settings</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Shared utils + storage first so logic.js / popup.js can use them -->
+    <script src="utils/deadlineUtils.js"></script>
+    <script src="utils/storage.js"></script>
+    <script src="utils/debugLog.js"></script>
+    <script src="utils/screenshotUtils.js"></script>
+    <script src="utils/fileExtract.js"></script>
+    <script src="integrations/d2l/d2lStorage.js"></script>
+    <script src="context/academicContext.js"></script>
+
+    <!-- D2L API (real, requires OAuth registration) -->
+    <script src="integrations/d2l/d2lApiClient.js"></script>
+    <script src="integrations/d2l/d2lAuth.js"></script>
+    <script src="integrations/d2l/d2lApiSync.js"></script>
+
+    <script src="platforms.js"></script>
+    <script src="questions.js"></script>
+    <script src="logic.js"></script>
+
+    <!-- AI provider integrations (user-supplied API keys + built-in Lovable AI) -->
+    <script src="integrations/ai/aiProviderClient.js"></script>
+    <script src="integrations/ai/lovableAiClient.js"></script>
+    <script src="integrations/ai/dynamicQuestionGenerator.js"></script>
+    <script src="integrations/ai/promptEnhancer.js"></script>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
